@@ -100,16 +100,22 @@ def apply_all(cfg: dict) -> list:
 
 def turn_off(cfg: dict) -> list:
     off = json.loads(json.dumps(cfg))
-    off["keyboard"].update(mode="per-key", color="#000000", keys={})
     for z in off["chassis"]["zones"].values():
         z["mode"] = "off"
     errors = []
-    for fn in (lambda: apply_keyboard(off), lambda: _chassis_off(off)):
+    for fn in (lambda: _keyboard_off(off), lambda: _chassis_off(off)):
         try:
             fn()
         except Exception as exc:  # noqa: BLE001
             errors.append(str(exc))
     return errors
+
+
+def _keyboard_off(cfg: dict):
+    with keyboard.Keyboard() as dev:
+        dev.set_brightness(cfg["keyboard"]["brightness"])
+        # a faixa inteira, não só ALL_KEY_IDS: efeitos de hardware acendem também LEDs sem tecla mapeada
+        dev.set_keys({i: (0, 0, 0) for i in range(layout.MAX_KEY_ID + 1)})
 
 
 def _chassis_off(cfg: dict):
